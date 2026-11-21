@@ -1,18 +1,17 @@
 const { ForbiddenError } = require("../errors/forbiddenError");
-const { generateWordTeamPair } = require("../shared/generateWordTeamPair");
 const { emitRoom } = require("./emitRoom");
-const { rooms } = require("./rooms");
 const { validateUserId } = require("./validate");
 
-async function refreshRoom(roomId, userId) {
-  validateUserId(roomId, userId);
+async function refreshRoom(state, roomId, userId) {
+  const { rooms, generateBoard } = state;
+  validateUserId(state, roomId, userId);
   const room = rooms[roomId];
   if (room.refreshing) {
     throw new ForbiddenError("Room is already refreshing");
   }
   room.refreshing = true;
   const guide = (room.guide + 1) % 2;
-  const words = await generateWordTeamPair();
+  const words = await generateBoard();
   const { players, isOnline } = room;
   const newRoom = {
     players,
@@ -26,7 +25,7 @@ async function refreshRoom(roomId, userId) {
     win: false,
   };
   rooms[roomId] = newRoom;
-  emitRoom(roomId);
+  emitRoom(state, roomId);
   return newRoom;
 }
 

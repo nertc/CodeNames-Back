@@ -1,10 +1,9 @@
-const { rooms } = require("../rooms");
 const { validateRoomId } = require("../validate");
 
-function changeTurn(roomId) {
-  validateRoomId(roomId);
+function changeTurn(state, roomId) {
+  validateRoomId(state, roomId);
 
-  const room = rooms[roomId];
+  const room = state.rooms[roomId];
   room.activePlayer++;
   room.activePlayer %= 2;
 }

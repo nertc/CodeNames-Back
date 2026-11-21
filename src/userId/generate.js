@@ -1,13 +1,11 @@
-const { v4: uuidv4 } = require("uuid");
-const { changeUserState } = require("./changeState");
-const { isUserOnline } = require("./users");
+const { randomUUID } = require("node:crypto");
 
-function generateUserId() {
-  let id = "";
+function generateUserId(users) {
+  let id;
   do {
-    id = uuidv4();
-  } while (isUserOnline[id]);
-  changeUserState(id, true);
+    id = randomUUID();
+  } while (users.has(id));
+  users.add(id);
   return id;
 }
 

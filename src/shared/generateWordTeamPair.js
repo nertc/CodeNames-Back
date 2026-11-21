@@ -1,9 +1,9 @@
 const { generateTeams } = require("../teams/generate");
 const { generateWords } = require("../wordlist/generate");
 
-async function generateWordTeamPair() {
-  const words = await generateWords();
-  const teams = generateTeams();
+function generateWordTeamPair(random = Math.random) {
+  const words = generateWords(random);
+  const teams = generateTeams(random);
   return words.map((word, i) => ({
     word,
     team: teams[i],

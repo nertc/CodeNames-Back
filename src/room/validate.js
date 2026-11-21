@@ -2,9 +2,8 @@ const { BadRequestError } = require("../errors/badRequestError");
 const { ForbiddenError } = require("../errors/forbiddenError");
 const { NotAuthorizedError } = require("../errors/notAuthorizedError");
 const { NotFoundError } = require("../errors/notFoundError");
-const { rooms } = require("./rooms");
 
-function validateRoomId(roomId) {
+function validateRoomId({ rooms }, roomId) {
   const room = rooms[roomId];
 
   if (!room) {
@@ -12,20 +11,20 @@ function validateRoomId(roomId) {
   }
 }
 
-function validateUserId(roomId, userId) {
-  validateRoomId(roomId);
+function validateUserId(state, roomId, userId) {
+  validateRoomId(state, roomId);
 
-  const room = rooms[roomId];
+  const room = state.rooms[roomId];
 
   if (!room.players.includes(userId)) {
     throw new NotAuthorizedError();
   }
 }
 
-function validateTurn(roomId, userId, guide) {
-  validateUserId(roomId, userId);
+function validateTurn(state, roomId, userId, guide) {
+  validateUserId(state, roomId, userId);
 
-  const room = rooms[roomId];
+  const room = state.rooms[roomId];
 
   if (room.gameOver) {
     throw new ForbiddenError("Game is over");
@@ -42,18 +41,18 @@ function validateTurn(roomId, userId, guide) {
   }
 }
 
-function validateKeys(roomId, userId, keys) {
-  validateTurn(roomId, userId, true);
+function validateKeys(state, roomId, userId, keys) {
+  validateTurn(state, roomId, userId, true);
 
   if (keys.count <= 0) {
     throw new BadRequestError("Key count is zero");
   }
 }
 
-function validateWord(roomId, userId, wordIndex) {
-  validateTurn(roomId, userId, false);
+function validateWord(state, roomId, userId, wordIndex) {
+  validateTurn(state, roomId, userId, false);
 
-  const room = rooms[roomId];
+  const room = state.rooms[roomId];
   if (room.words.length <= wordIndex || wordIndex < 0) {
     throw new BadRequestError("Word not found");
   }

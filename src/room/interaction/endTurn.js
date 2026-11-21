@@ -4,13 +4,13 @@ const { changeTurn } = require("./changeTurn");
 const { checkGameOver } = require("./checkGameOver");
 const { showEnemy } = require("./showEnemy");
 
-function endTurn(roomId, userId) {
-  validateTurn(roomId, userId, false);
+function endTurn(state, roomId, userId) {
+  validateTurn(state, roomId, userId, false);
 
-  const enemyIndex = showEnemy(roomId);
-  checkGameOver(roomId);
-  changeTurn(roomId);
-  emitRoom(roomId);
+  const enemyIndex = showEnemy(state, roomId);
+  checkGameOver(state, roomId);
+  changeTurn(state, roomId);
+  emitRoom(state, roomId);
 
   return {
     enemyIndex,

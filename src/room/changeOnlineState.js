@@ -1,9 +1,9 @@
-const { rooms } = require("./rooms");
 const { validateRoomId } = require("./validate");
 
-function changeOnlineState(roomId, userId, state) {
-  validateRoomId(roomId);
-  if (state) {
+function changeOnlineState(state, roomId, userId, online) {
+  const { rooms } = state;
+  validateRoomId(state, roomId);
+  if (online) {
     rooms[roomId].isOnline[userId] = true;
   } else {
     delete rooms[roomId].isOnline[userId];

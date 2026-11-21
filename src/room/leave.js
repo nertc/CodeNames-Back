@@ -1,11 +1,11 @@
 const { changeOnlineState } = require("./changeOnlineState");
-const { rooms } = require("./rooms");
 const { validateRoomId } = require("./validate");
 
-function leaveRoom(roomId, userId) {
-  validateRoomId(roomId);
+function leaveRoom(state, roomId, userId) {
+  const { rooms } = state;
+  validateRoomId(state, roomId);
   const room = rooms[roomId];
-  changeOnlineState(roomId, userId, false);
+  changeOnlineState(state, roomId, userId, false);
 
   if (!Object.getOwnPropertyNames(room.isOnline).length) {
     delete rooms[roomId];
