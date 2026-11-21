@@ -1,216 +1,113 @@
-# ![CodeNames Back](./docs/logo.png)
+# CodeNames Back
 
-Backend for CodeNames digital game with the rules of the "CodeNames: Pictures" 2-player version.
+This is an earlier portfolio project maintained as a small JavaScript backend for a two-player CodeNames game. One player gives clues and the other guesses words on a shared 20-word board. The board contains eight teammates, seven enemies, four neutral words, and one bomb. Players can start a new round in the same room and swap roles.
 
-Teams arrangement:
+Express handles HTTP actions, and `ws` sends individual room views over WebSocket. The game logic in `src/room/` tracks roles, turns, and round results in memory. Boards are drawn from the checked-in `wordlist.txt`. Running the game requires no external word service.
 
-- Enemy - 7
-- Teammate - 8
-- Neutral - 4
-- Bomb - 1
+## Run locally
 
----
+Use Node.js 24 LTS and npm 11. If you use a version manager that reads `.nvmrc`, it selects Node 24.
 
-## Setup
-
-```
-npm i
+```sh
+npm ci
+npm run check
+npm test
 npm start
 ```
 
-_.env file can contain PORT_
+The HTTP and WebSocket servers share port 3000 by default. Set `PORT` in the process environment to use another TCP port. The app does not automatically load `.env` files. The WebSocket URL for the walkthrough is `ws://127.0.0.1:3000`. An HTTP `GET /` redirects to the repository.
 
----
+## Two-client walkthrough
 
-## Usage
+1. Start the server with `npm start`. Open two more terminals at the project root and run `node` in each. Enter these lines in both REPLs.
 
-You can use already hosted server (`https://codenamesback.herokuapp.com`) or host it yourself.
-
-1. Connect to the WebSocket
-
-   Response:
-
-   ```json5
-   {
-     userId: "string",
-   }
+   ```js
+   let userId, view;
+   const socket = new (require("ws"))("ws://127.0.0.1:3000");
+   socket.on("message", (raw) => { const message = JSON.parse(raw.toString()); if (message.userId) userId = message.userId; if (message.words) view = message; console.dir(message); });
+   const post = async (action, body) => { const response = await fetch("http://127.0.0.1:3000/room/42/" + action, { method: "POST", headers: { userid: userId, ...(body === undefined ? {} : { "Content-Type": "application/json" }) }, body: JSON.stringify(body) }); console.log(response.status, await response.text()); };
    ```
 
-   _After that every request to the server API needs userId in the header_
+2. Keep both connections open. Once each REPL prints its own `userId`, join room 42 in both.
 
-2. Send to the WebSocket
-
-   Request:
-
-   ```json5
-   {
-     roomId: "number",
-   }
+   ```js
+   socket.send(JSON.stringify({ roomId: 42 }));
    ```
 
-   Response:
+3. Check `view.guide` in each REPL. The client with `true` can run `view.words` to see the teams. In that REPL, give a clue.
 
-   ```json5
-   {
-     guide: "bool", // Wheter a player is a guide
-     words: [
-       // Array of 20 words
-       {
-         word: "string", // Word
-         team: "TEAM", // Team: enemy | teammate | neutral | bomb; Only shown to the guide or after word has been activated (clicked)
-         active: "bool", // Wheter word has been activated (clicked)
-       },
-       // ...
-     ],
-     currentKey: {
-       word: "string", // Key word
-       count: "number", // Key count
-       // Or empty object if no key has been given (at the start of the match)
-     },
-     isActivePlayer: "bool", // Wheter it's a player's turn
-     gameOver: "bool", // If the game is over
-     win: "bool", // If the game is won
-   }
+   ```js
+   await post("keys", { word: "bridge", count: 1 });
    ```
 
-   _After this, server will automatically respond with the same template on every change_
+4. In the guesser's REPL, try an invalid index, then use a teammate's zero-based index from the guide's board. Both clients receive an update after a valid guess.
 
-3. 1. Send to the Server (Guide) `/room/:roomId/keys`
-
-      Request:
-
-      ```json5
-      {
-        word: "string", // Key word
-        count: "number", // Key count >0
-      }
-      ```
-
-      Response: Empty
-
-   2. Send to the Server (Guesser) `/room/:roomId/guess`
-      Request:
-      ```json5
-      {
-        wordIndex: "number", // Guessed word index
-      }
-      ```
-      Response:
-      ```json5
-      {
-        team: "TEAM", // TEAM of the guessed word
-        isActivePlayer: "bool", // Wheter a player is still active
-        enemyIndex: "number", // Newly opened enemy index (only shown when the turn is over)
-      }
-      ```
-
-4. Send to the Server (Guesser) `/room/:roomId/endturn`
-
-   Request: Empty
-
-   Response:
-
-   ```json5
-   {
-     enemyIndex: "number", // Newly opened enemy index
-   }
+   ```js
+   await post("guess", { wordIndex: -1 }); // 400 Word index must be an integer within the board
+   await post("guess", { wordIndex: 0 }); // Replace 0 with a teammate's index
    ```
 
-5. Send to the Server `/room/:roomId/refresh`
+5. If the guesser is still active, run `await post("endturn")` there. Either player can run `await post("refresh")` to deal a fresh board and swap roles. Run `socket.close()` and then `.exit` in each REPL when finished.
 
-   Request: Empty
+## WebSocket protocol
 
-   Response: Empty (Socket sends settings of the new room)
+The first message is `{"userId":"7ad46824-4b62-4bab-82d0-09d008ec8c07"}`. Use the returned ID in the `userid` header for HTTP actions. Send a text JSON object to join or switch rooms.
 
-### Errors
+```json
+{"roomId":42}
+```
 
-Errors are sent as simple plain texts
+Room IDs are finite JavaScript numbers. Zero, negative IDs, and fractional IDs are valid. In an HTTP path, use the room ID's canonical JavaScript string, such as `42` or `-2.5`. A socket occupies one room at a time. Joining an unused ID creates a room. A new connection can take an offline seat in a room with a remaining player. A failed switch leaves the current seat and subscription in place.
 
-<table>
-  <thead>
-    <th>Status</th>
-    <th>Text</th>
-  </thead>
-  <tr>
-    <td colspan="2">Defaults</td>
-  </tr>
-  <tr>
-    <td>400</td>
-    <td>400 Bad Request</td>
-  </tr>
-  <tr>
-    <td>401</td>
-    <td>401 Not Authorized</td>
-  </tr>
-  <tr>
-    <td>403</td>
-    <td>403 Forbidden</td>
-  </tr>
-  <tr>
-    <td>404</td>
-    <td>404 Not Found</td>
-  </tr>
-  <tr>
-    <td>500</td>
-    <td>500 Internal Server Error</td>
-  </tr>
-  <tr>
-    <td colspan="2">Specifics</td>
-  </tr>
-  <tr>
-    <td>400</td>
-    <td>Key count is zero</td>
-  </tr>
-  <tr>
-    <td>400</td>
-    <td>RoomId is NaN</td>
-  </tr>
-  <tr>
-    <td>400</td>
-    <td>RoomId is not different</td>
-  </tr>
-  <tr>
-    <td>400</td>
-    <td>Word is already active</td>
-  </tr>
-  <tr>
-    <td>400</td>
-    <td>Word not found</td>
-  </tr>
-  <tr>
-    <td>403</td>
-    <td>Game is over</td>
-  </tr>
-  <tr>
-    <td>403</td>
-    <td>Not source's turn</td>
-  </tr>
-  <tr>
-    <td>403</td>
-    <td>Room is already refreshing</td>
-  </tr>
-  <tr>
-    <td>403</td>
-    <td>Room is full</td>
-  </tr>
-  <tr>
-    <td>403</td>
-    <td>Source is already joining a room</td>
-  </tr>
-  <tr>
-    <td>403</td>
-    <td>Source is not a guesser</td>
-  </tr>
-  <tr>
-    <td>403</td>
-    <td>Source is not a guide</td>
-  </tr>
-  <tr>
-    <td>404</td>
-    <td>Room not found</td>
-  </tr>
-</table>
+After a join and after each successful game action, the affected clients receive a view with this shape. The word array is abbreviated here.
 
-## Projects using this API
+```json
+{
+  "guide": false,
+  "words": [
+    {"word": "APPLE", "active": false},
+    {"word": "TRAIN", "team": "teammate", "active": true}
+  ],
+  "currentKey": {"word": "bridge", "count": 1},
+  "isActivePlayer": true,
+  "gameOver": false,
+  "win": false
+}
+```
 
-- https://codehs.com/share/id/write-the-code-SFPAgo/run
+A guide receives the team for every word. In a guesser's view, the `team` field appears only after a word is revealed, including after game over. An empty `currentKey` is `{}`. Both players receive `isActivePlayer: false` when the game is over.
+
+Application errors are JSON strings on the same connection. Sending `{"roomId":"42"}` returns `"Room ID must be a finite number"`. Invalid JSON, unsupported binary messages, and a full room also get an error string. A message over 1 KiB closes that socket with WebSocket code `1009`. The server uses ping/pong to remove unresponsive connections.
+
+## HTTP actions
+
+All actions are `POST /room/:roomId/<action>` and require the `userid` header from a live member of that room. For `keys` and `guess`, send a JSON object with `Content-Type: application/json`. The HTTP JSON body limit is 100 KiB.
+
+| Action | Who can use it | Request body | HTTP 200 response |
+| --- | --- | --- | --- |
+| `keys` | Active guide | `{"word":"bridge","count":1}`. The word must contain a non-whitespace character. The count must be a positive safe integer. | Empty |
+| `guess` | Active guesser | `{"wordIndex":0}`. Indices are integers from 0 to 19. | `{"team":"teammate","isActivePlayer":true}`, with an `enemyIndex` when a separate enemy word was revealed |
+| `endturn` | Active guesser | Empty | `{"enemyIndex":3}` |
+| `refresh` | Either live room member | Empty | Empty. Both clients receive the new board over WebSocket. |
+
+The clue passes play to the guesser with `count + 1` guesses. Guessing a teammate can continue the turn while guesses remain. When the turn ends before the game is over, the server reveals an unrevealed enemy and hands play back to the guide if the round continues. Revealing every teammate wins. Revealing the bomb or every enemy loses.
+
+HTTP errors are plain text with a status code. For example, a guess with `{"wordIndex":"0"}` by an active guesser returns status 400 and the text `Word index must be an integer within the board`.
+
+| Status | Meaning |
+| --- | --- |
+| 400 | Invalid room ID, JSON, clue, or word index, or the word is already revealed |
+| 401 | Missing, invalid, disconnected, or nonmember user ID for an existing room |
+| 403 | Wrong role or turn, the game is over, or a refresh is in progress |
+| 404 | Unknown room or route |
+| 413 | JSON request body too large |
+| 415 | Unsupported request encoding or charset |
+| 500 | Internal failure, with the generic response `500 Internal Server Error` |
+
+## Tests and limitations
+
+The built-in Node test runner starts real HTTP and WebSocket servers on temporary loopback ports. The integration tests cover invalid messages and requests, private room views, room switching, refresh, and socket cleanup. Deterministic domain tests cover overlapping joins, refresh failures and races, turn handling, and win/loss outcomes. The syntax check uses Node's parser for JavaScript files. GitHub Actions is configured to run the lockfile install, syntax check, and tests on pushes and pull requests.
+
+Rooms and connection IDs are kept in one process. A restart loses all rooms and rounds. A room is removed once its last player leaves. Reconnecting issues a new ID, which can fill a free seat if the room still exists. The ID acts as a bearer credential for that connection. The app has no accounts, durable identity, or state sharing across processes. CORS lets browser clients call the API and does not verify who sent a request.
+
+`package.json` declares ISC. The repository has no license text, and the rights to redistribute the bundled word list and existing logo need owner confirmation.
