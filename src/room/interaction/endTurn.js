@@ -5,11 +5,9 @@ const { checkGameOver } = require("./checkGameOver");
 const { showEnemy } = require("./showEnemy");
 
 function endTurn(state, roomId, userId) {
-  validateTurn(state, roomId, userId, false);
-
-  const enemyIndex = showEnemy(state, roomId);
-  checkGameOver(state, roomId);
-  changeTurn(state, roomId);
+  const room = validateTurn(state, roomId, userId, false);
+  const enemyIndex = showEnemy(room, state.random);
+  if (!checkGameOver(room)) changeTurn(room);
   emitRoom(state, roomId);
 
   return {

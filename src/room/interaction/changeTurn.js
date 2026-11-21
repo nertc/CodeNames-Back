@@ -1,11 +1,5 @@
-const { validateRoomId } = require("../validate");
-
-function changeTurn(state, roomId) {
-  validateRoomId(state, roomId);
-
-  const room = state.rooms[roomId];
-  room.activePlayer++;
-  room.activePlayer %= 2;
+function changeTurn(room) {
+  room.activePlayer = 1 - room.activePlayer;
 }
 
 module.exports = {

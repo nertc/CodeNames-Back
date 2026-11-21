@@ -3,12 +3,11 @@ const { validateKeys } = require("../validate");
 const { changeTurn } = require("./changeTurn");
 
 function updateKeys(state, roomId, userId, keys) {
-  validateKeys(state, roomId, userId, keys);
-
-  const room = state.rooms[roomId];
-  room.currentKey = keys;
-  room.guessLeft = keys.count + 1;
-  changeTurn(state, roomId);
+  const room = validateKeys(state, roomId, userId, keys);
+  const { word, count } = keys;
+  room.currentKey = { word, count };
+  room.guessLeft = count + 1;
+  changeTurn(room);
   emitRoom(state, roomId);
 }
 
