@@ -1,21 +1,22 @@
-async function createRoom({ rooms, random, generateBoard }, roomId) {
-  const guide = Math.floor(random() * 2);
-  const words = await generateBoard();
-  const room = {
-    players: [],
+function createRound(guide, words) {
+  return {
     guide,
     words,
     currentKey: {},
     activePlayer: guide,
-    isOnline: {},
     guessLeft: 0,
     gameOver: false,
     win: false,
   };
-  rooms[roomId] = room;
-  return room;
 }
 
-module.exports = {
-  createRoom,
-};
+async function createRoom({ random, generateBoard }) {
+  const guide = Math.floor(random() * 2);
+  return {
+    ...createRound(guide, await generateBoard()),
+    players: [],
+    isOnline: new Set(),
+  };
+}
+
+module.exports = { createRoom, createRound };

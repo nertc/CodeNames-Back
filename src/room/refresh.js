@@ -1,34 +1,25 @@
 const { ForbiddenError } = require("../errors/forbiddenError");
+const { NotFoundError } = require("../errors/notFoundError");
+const { createRound } = require("./create");
 const { emitRoom } = require("./emitRoom");
 const { validateUserId } = require("./validate");
 
 async function refreshRoom(state, roomId, userId) {
-  const { rooms, generateBoard } = state;
-  validateUserId(state, roomId, userId);
-  const room = rooms[roomId];
+  const room = validateUserId(state, roomId, userId);
   if (room.refreshing) {
     throw new ForbiddenError("Room is already refreshing");
   }
+
   room.refreshing = true;
-  const guide = (room.guide + 1) % 2;
-  const words = await generateBoard();
-  const { players, isOnline } = room;
-  const newRoom = {
-    players,
-    guide,
-    words,
-    currentKey: {},
-    activePlayer: guide,
-    isOnline,
-    guessLeft: 0,
-    gameOver: false,
-    win: false,
-  };
-  rooms[roomId] = newRoom;
+  try {
+    const words = await state.generateBoard();
+    if (state.rooms[roomId] !== room) throw new NotFoundError("Room not found");
+    validateUserId(state, roomId, userId);
+    Object.assign(room, createRound(1 - room.guide, words));
+  } finally {
+    delete room.refreshing;
+  }
   emitRoom(state, roomId);
-  return newRoom;
 }
 
-module.exports = {
-  refreshRoom,
-};
+module.exports = { refreshRoom };

@@ -21,10 +21,12 @@ async function startServer(t, options) {
   const address = `127.0.0.1:${backend.server.address().port}`;
 
   function connect(socketOptions) {
+    const peer = once(backend.wss, "connection").then(([socket]) => socket);
     const ws = new WebSocket(`ws://${address}`, socketOptions);
     const messages = on(ws, "message", { close: ["close"] });
     return {
       ws,
+      peer,
       async next() {
         const { value, done } = await messages.next();
         if (done) throw new Error("Socket closed while waiting for a message");
@@ -34,7 +36,7 @@ async function startServer(t, options) {
         ws.send(JSON.stringify(data));
       },
       async disconnect() {
-        const closed = once(ws, "close");
+        const closed = Promise.all([once(ws, "close"), once(await peer, "close")]);
         ws.close();
         await closed;
       },

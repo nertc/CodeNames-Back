@@ -6,30 +6,25 @@ const { checkGameOver } = require("./checkGameOver");
 const { showEnemy } = require("./showEnemy");
 
 function guessWord(state, roomId, userId, wordIndex) {
-  validateWord(state, roomId, userId, wordIndex);
-
-  const room = state.rooms[roomId];
-  room.words[wordIndex].active = true;
+  const room = validateWord(state, roomId, userId, wordIndex);
+  const word = room.words[wordIndex];
+  word.active = true;
   room.guessLeft--;
 
-  if (
-    checkGameOver(state, roomId) ||
-    (room.words[wordIndex].team === TEAMS.TEAMMATE && room.guessLeft > 0)
-  ) {
+  const gameOver = checkGameOver(room);
+  if (gameOver || (word.team === TEAMS.TEAMMATE && room.guessLeft > 0)) {
     emitRoom(state, roomId);
     return {
-      team: room.words[wordIndex].team,
-      isActivePlayer: true,
+      team: word.team,
+      isActivePlayer: !gameOver,
     };
   }
 
-  const enemyIndex = showEnemy(state, roomId);
-
-  checkGameOver(state, roomId);
-  changeTurn(state, roomId);
+  const enemyIndex = showEnemy(room, state.random);
+  if (!checkGameOver(room)) changeTurn(room);
   emitRoom(state, roomId);
   return {
-    team: room.words[wordIndex].team,
+    team: word.team,
     isActivePlayer: false,
     enemyIndex,
   };
