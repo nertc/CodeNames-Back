@@ -1,16 +1,15 @@
 const { emitRoom } = require("../emitRoom");
-const { rooms } = require("../rooms");
 const { validateKeys } = require("../validate");
 const { changeTurn } = require("./changeTurn");
 
-function updateKeys(roomId, userId, keys) {
-  validateKeys(roomId, userId, keys);
+function updateKeys(state, roomId, userId, keys) {
+  validateKeys(state, roomId, userId, keys);
 
-  const room = rooms[roomId];
+  const room = state.rooms[roomId];
   room.currentKey = keys;
   room.guessLeft = keys.count + 1;
-  changeTurn(roomId);
-  emitRoom(roomId);
+  changeTurn(state, roomId);
+  emitRoom(state, roomId);
 }
 
 module.exports = {

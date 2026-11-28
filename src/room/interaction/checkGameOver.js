@@ -1,11 +1,10 @@
 const { TEAMS } = require("../../teams/teams");
-const { rooms } = require("../rooms");
 const { validateRoomId } = require("../validate");
 
-function checkGameOver(roomId) {
-  validateRoomId(roomId);
+function checkGameOver(state, roomId) {
+  validateRoomId(state, roomId);
 
-  const room = rooms[roomId];
+  const room = state.rooms[roomId];
   if (
     room.words.every((word) => word.team !== TEAMS.ENEMY || word.active) ||
     room.words.some((word) => word.team === TEAMS.BOMB && word.active)

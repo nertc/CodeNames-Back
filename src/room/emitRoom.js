@@ -1,6 +1,4 @@
-const { roomUpdate$ } = require("./rooms");
-
-function emitRoom(roomId) {
+function emitRoom({ roomUpdate$ }, roomId) {
   roomUpdate$.emit(roomId);
 }
 

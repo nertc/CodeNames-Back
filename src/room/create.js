@@ -1,9 +1,6 @@
-const { generateWordTeamPair } = require("../shared/generateWordTeamPair");
-const { rooms } = require("./rooms");
-
-async function createRoom(roomId) {
-  const guide = Math.floor(Math.random() * 2);
-  const words = await generateWordTeamPair();
+async function createRoom({ rooms, random, generateBoard }, roomId) {
+  const guide = Math.floor(random() * 2);
+  const words = await generateBoard();
   const room = {
     players: [],
     guide,

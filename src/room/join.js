@@ -1,43 +1,42 @@
 const { ForbiddenError } = require("../errors/forbiddenError");
 const { changeOnlineState } = require("./changeOnlineState");
 const { createRoom } = require("./create");
-const { rooms } = require("./rooms");
 
-async function joinRoom(roomId, userId) {
-  const room = rooms[roomId];
+async function joinRoom(state, roomId, userId) {
+  const room = state.rooms[roomId];
 
   if (!room) {
-    await joinEmptyRoom(roomId, userId);
+    await joinEmptyRoom(state, roomId, userId);
   } else if (room.players.length === 1) {
-    joinNotFullRoom(roomId, userId);
+    joinNotFullRoom(state, roomId, userId);
   } else {
-    joinFullRoom(roomId, userId);
+    joinFullRoom(state, roomId, userId);
   }
 }
 
-async function joinEmptyRoom(roomId, userId) {
-  const room = await createRoom(roomId);
+async function joinEmptyRoom(state, roomId, userId) {
+  const room = await createRoom(state, roomId);
   room.players.push(userId);
-  changeOnlineState(roomId, userId, true);
+  changeOnlineState(state, roomId, userId, true);
 }
 
-function joinNotFullRoom(roomId, userId) {
-  const room = rooms[roomId];
+function joinNotFullRoom(state, roomId, userId) {
+  const room = state.rooms[roomId];
   room.players.push(userId);
-  changeOnlineState(roomId, userId, true);
+  changeOnlineState(state, roomId, userId, true);
 }
 
-function joinFullRoom(roomId, userId) {
-  const room = rooms[roomId];
+function joinFullRoom(state, roomId, userId) {
+  const room = state.rooms[roomId];
 
   const offlinePlayerIndex = room.players.findIndex(
     (player) => !room.isOnline[player]
   );
   if (offlinePlayerIndex !== -1) {
     const offlinePlayer = room.players[offlinePlayerIndex];
-    changeOnlineState(roomId, offlinePlayer, false);
+    changeOnlineState(state, roomId, offlinePlayer, false);
     room.players[offlinePlayerIndex] = userId;
-    changeOnlineState(roomId, userId, true);
+    changeOnlineState(state, roomId, userId, true);
     return;
   }
 

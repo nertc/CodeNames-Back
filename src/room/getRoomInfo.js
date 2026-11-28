@@ -1,8 +1,8 @@
-const { rooms } = require("./rooms");
 const { validateUserId } = require("./validate");
 
-function getRoomInfo(roomId, userId) {
-  validateUserId(roomId, userId);
+function getRoomInfo(state, roomId, userId) {
+  const { rooms } = state;
+  validateUserId(state, roomId, userId);
 
   const room = rooms[roomId];
   const guide = room.players[room.guide] === userId;

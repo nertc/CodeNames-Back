@@ -1,9 +1,13 @@
-const { EventEmitter } = require("ws");
+const { EventEmitter } = require("node:events");
+const { generateWordTeamPair } = require("../shared/generateWordTeamPair");
 
-const rooms = {};
-const roomUpdate$ = new EventEmitter();
+function createRoomState({ random = Math.random, generateBoard = generateWordTeamPair } = {}) {
+  return {
+    rooms: Object.create(null),
+    roomUpdate$: new EventEmitter(),
+    random,
+    generateBoard: () => generateBoard(random),
+  };
+}
 
-module.exports = {
-  rooms,
-  roomUpdate$,
-};
+module.exports = { createRoomState };
